@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickSpark Trivia — Step 4: Shortcuts, Shuffle & Answer Review</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .option-btn {
+      transition: all 0.18s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    @keyframes pulse-urgent {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .timer-urgent {
+      animation: pulse-urgent 0.7s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center p-4">
+
+  <!-- PART 1: HTML STRUCTURE (The App Card) -->
+  <main class="w-full max-w-xl bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl p-6 sm:p-8">
+    
+    <!-- Top Header: Title, Sound Toggle, Streak Badge, and Live Score -->
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700 pb-4 mb-5">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Step 4 Build</span>
+        <h1 class="text-xl sm:text-2xl font-bold text-white">QuickSpark Trivia</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="mute-btn"
+          type="button"
+          aria-label="Toggle sound effects"
+          class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-medium text-slate-200 transition"
+        >
+          🔊 Sound On
+        </button>
+        <div class="bg-amber-500/15 border border-amber-400/30 px-3 py-1.5 rounded-xl text-right">
+          <span class="block text-[10px] uppercase tracking-wider text-amber-300">Streak</span>
+          <span id="streak-display" class="text-base font-bold text-amber-300">🔥 0</span>
+        </div>
+        <div class="bg-indigo-500/20 border border-indigo-400/30 px-3.5 py-1.5 rounded-xl text-right">
+          <span class="block text-[10px] uppercase tracking-wider text-indigo-300">Score</span>
+          <span id="score-display" class="text-base font-bold text-white">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Category Selector Pills, Saved High Score, Shuffle Toggle & Custom Builder Toggle -->
+    <nav aria-label="Quiz Categories" class="mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Category:</span>
+          <span id="active-category-label" class="text-xs font-semibold text-indigo-300">Science & Nature</span>
+          <span
+            id="high-score-display"
+            class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300"
+          >
+            🏆 Best: 0 pts
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <!-- NEW IN STEP 4: Shuffle Deck Toggle -->
+          <button
+            id="shuffle-btn"
+            type="button"
+            aria-pressed="false"
+            class="text-xs font-semibold text-slate-300 hover:text-white bg-slate-700/80 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded-lg transition"
+          >
+            🔀 Shuffle: Off
+          </button>
+          <button
+            id="toggle-builder-btn"
+            type="button"
+            class="text-xs font-semibold text-indigo-300 hover:text-indigo-200 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/30 px-2.5 py-1 rounded-lg transition"
+          >
+            + Add Question
+          </button>
+        </div>
+      </div>
+
+      <div id="category-tabs" class="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          data-category="science"
+          class="category-tab py-2 px-3 rounded-xl text-xs font-semibold border transition bg-indigo-600 border-indigo-400 text-white"
+        >
+          🔬 Science
+        </button>
+        <button
+          type="button"
+          data-category="wordplay"
+          class="category-tab py-2 px-3 rounded-xl text-xs font-semibold border transition bg-slate-700/70 border-slate-600 text-slate-300 hover:bg-slate-700"
+        >
+          🔤 Wordplay
+        </button>
+        <button
+          type="button"
+          data-category="world"
+          class="category-tab py-2 px-3 rounded-xl text-xs font-semibold border transition bg-slate-700/70 border-slate-600 text-slate-300 hover:bg-slate-700"
+        >
+          🌍 World
+        </button>
+      </div>
+    </nav>
+
+    <!-- Custom Question Builder Drawer -->
+    <section
+      id="builder-panel"
+      class="hidden mb-6 rounded-xl bg-slate-900/90 border border-indigo-500/40 p-4 sm:p-5"
+    >
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">Create Your Own Trivia Question</h3>
+          <p class="text-xs text-slate-400">Saved right in your browser so you can quiz yourself or friends.</p>
+        </div>
+        <button
+          id="close-builder-btn"
+          type="button"
+          class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-slate-800"
+        >
+          ✕ Close
+        </button>
+      </div>
+
+      <form id="custom-question-form" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="custom-category-select" class="block text-[11px] font-medium text-slate-300 mb-1">
+              Target Category
+            </label>
+            <select
+              id="custom-category-select"
+              class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400"
+            >
+              <option value="science">🔬 Science & Nature</option>
+              <option value="wordplay">🔤 Wordplay & Vocabulary</option>
+              <option value="world">🌍 World Trivia</option>
+            </select>
+          </div>
+          <div>
+            <label for="custom-correct-select" class="block text-[11px] font-medium text-slate-300 mb-1">
+              Which Option Is Correct?
+            </label>
+            <select
+              id="custom-correct-select"
+              class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400"
+            >
+              <option value="0">Option A</option>
+              <option value="1">Option B</option>
+              <option value="2">Option C</option>
+              <option value="3">Option D</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="custom-question-input" class="block text-[11px] font-medium text-slate-300 mb-1">
+            Question Prompt
+          </label>
+          <input
+            id="custom-question-input"
+            type="text"
+            placeholder="e.g., What is the fastest land animal?"
+            class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input
+            id="custom-opt-0"
+            type="text"
+            placeholder="Option A (e.g., Cheetah)"
+            class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
+          />
+          <input
+            id="custom-opt-1"
+            type="text"
+            placeholder="Option B (e.g., Lion)"
+            class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
+          />
+          <input
+            id="custom-opt-2"
+            type="text"
+            placeholder="Option C (e.g., Gazelle)"
+            class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
+          />
+          <input
+            id="custom-opt-3"
+            type="text"
+            placeholder="Option D (e.g., Pronghorn)"
+            class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
+          />
+        </div>
+
+        <div>
+          <label for="custom-explanation-input" class="block text-[11px] font-medium text-slate-300 mb-1">
+            Fun Fact / Explanation (optional)
+          </label>
+          <input
+            id="custom-explanation-input"
+            type="text"
+            placeholder="e.g., Cheetahs can reach speeds up to 70 mph in short bursts."
+            class="w-full rounded-lg bg-slate-800 border border-slate-600 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400"
+          />
+        </div>
+
+        <p id="builder-status" class="hidden text-xs font-medium rounded-lg px-3 py-2"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            id="save-question-btn"
+            type="submit"
+            class="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition"
+          >
+            Save & Play Question
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Quiz View -->
+    <section id="quiz-view">
+      <!-- Progress Bar, Counter, 50/50 Lifeline & 15s Countdown Timer -->
+      <div class="mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-400 mb-2">
+          <div class="flex items-center gap-2">
+            <span id="question-counter">Question 1 of 5</span>
+            <span class="text-slate-600">•</span>
+            <span id="progress-percent">20%</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- 50/50 Lifeline Button -->
+            <button
+              id="lifeline-btn"
+              type="button"
+              title="Press H to use 50/50 lifeline"
+              class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 text-violet-200 font-semibold text-xs transition disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <span>💡</span>
+              <span id="lifeline-label">50/50 (2)</span>
+            </button>
+
+            <!-- Live Countdown Timer Pill -->
+            <div
+              id="timer-badge"
+              class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-700 border border-slate-600 text-slate-200 font-semibold"
+            >
+              <span>⏱</span>
+              <span id="timer-seconds">15s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question Progress Bar -->
+        <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden mb-1.5">
+          <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 20%"></div>
+        </div>
+
+        <!-- Visual Countdown Bar -->
+        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden">
+          <div id="timer-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Question Text -->
+      <h2 id="question-text" class="text-lg sm:text-xl font-semibold text-white mb-5 leading-snug">
+        Loading question...
+      </h2>
+
+      <!-- Answer Option Buttons Container -->
+      <div id="options-container" class="space-y-3 mb-5"></div>
+
+      <!-- Feedback Box & Next Button (Hidden until user picks an answer or timer expires) -->
+      <div id="feedback-area" class="hidden rounded-xl p-4 border mb-4">
+        <p id="feedback-title" class="font-semibold text-sm mb-1"></p>
+        <p id="feedback-detail" class="text-xs text-slate-300 leading-relaxed mb-4"></p>
+        <button
+          id="next-btn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold text-sm transition"
+        >
+          Next Question →
+        </button>
+      </div>
+
+      <!-- NEW IN STEP 4: Keyboard Shortcut Hints Bar -->
+      <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 border-t border-slate-700/70 text-[11px] text-slate-400">
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-mono text-[10px]">A–D</kbd> or <kbd class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-mono text-[10px]">1–4</kbd> Answer</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-mono text-[10px]">H</kbd> 50/50 Hint</span>
+        <span><kbd class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-mono text-[10px]">Enter</kbd> Next</span>
+      </div>
+    </section>
+
+    <!-- Results View (Hidden until all questions are answered) -->
+    <section id="results-view" class="hidden py-2">
+      <div class="text-center">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-3xl">
+          🏆
+        </div>
+        <div
+          id="new-best-badge"
+          class="hidden inline-block mb-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold"
+        >
+          🎉 New Personal High Score!
+        </div>
+        <h2 class="text-2xl font-bold text-white mb-2">Quiz Complete!</h2>
+        <p id="final-summary" class="text-slate-300 text-sm mb-5"></p>
+      </div>
+
+      <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-4 mb-5 grid grid-cols-3 divide-x divide-slate-700 text-center">
+        <div>
+          <span class="block text-xs text-slate-400">Final Score</span>
+          <span id="final-score" class="text-xl sm:text-2xl font-bold text-indigo-400">0</span>
+        </div>
+        <div>
+          <span class="block text-xs text-slate-400">Accuracy</span>
+          <span id="final-accuracy" class="text-xl sm:text-2xl font-bold text-emerald-400">0%</span>
+        </div>
+        <div>
+          <span class="block text-xs text-slate-400">Best Streak</span>
+          <span id="final-streak" class="text-xl sm:text-2xl font-bold text-amber-400">🔥 0</span>
+        </div>
+      </div>
+
+      <!-- NEW IN STEP 4: End-of-Round Answer Review Section -->
+      <div class="mb-5">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Answer Review</h3>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="filter-all-btn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white transition"
+            >
+              All
+            </button>
+            <button
+              id="filter-missed-btn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition"
+            >
+              Missed Only
+            </button>
+          </div>
+        </div>
+        <div id="review-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
+      </div>
+
+      <button
+        id="restart-btn"
+        type="button"
+        class="w-full py-3 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition"
+      >
+        Play Again (Enter)
+      </button>
+    </section>
+
+  </main>
+
+  <!-- PART 2: JAVASCRIPT LOGIC (Categories, Timer, Streak, 50/50, High Scores, Builder, Shortcuts, Shuffle & Review) -->
+  <script>
+    // 1. Categorized Quiz Data: Organized by topic key
+    const questionBank = {
+      science: {
+        title: "Science & Nature",
+        questions: [
+          {
+            question: "Which planet in our solar system is known as the 'Red Planet'?",
+            options: ["Venus", "Mars", "Jupiter", "Saturn"],
+            correctIndex: 1,
+            explanation: "Iron oxide (rust) on Mars's surface gives it its signature reddish glow."
+          },
+          {
+            question: "Which element has the chemical symbol 'O'?",
+            options: ["Gold", "Osmium", "Oxygen", "Oganesson"],
+            correctIndex: 2,
+            explanation: "Oxygen has atomic number 8 and is represented by the symbol O on the periodic table."
+          },
+          {
+            question: "What part of the plant conducts photosynthesis to make food?",
+            options: ["Roots", "Leaf chloroplasts", "Bark", "Seed coat"],
+            correctIndex: 1,
+            explanation: "Chloroplasts inside plant leaves contain chlorophyll, which captures sunlight to produce energy."
+          },
+          {
+            question: "How many bones does an adult human skeleton typically have?",
+            options: ["106", "156", "206", "256"],
+            correctIndex: 2,
+            explanation: "Babies are born with around 270 bones, several of which fuse together into 206 bones by adulthood."
+          },
+          {
+            question: "What gas do humans breathe in to power cellular respiration?",
+            options: ["Carbon dioxide", "Argon", "Oxygen", "Helium"],
+            correctIndex: 2,
+            explanation: "Our lungs absorb oxygen from the air and release carbon dioxide when we exhale."
+          }
+        ]
+      },
+      wordplay: {
+        title: "Wordplay & Vocabulary",
+        questions: [
+          {
+            question: "Which word is a palindrome (reads the same backward and forward)?",
+            options: ["BANANA", "KAYAK", "PUZZLE", "MIRROR"],
+            correctIndex: 1,
+            explanation: "K-A-Y-A-K spells the exact same word whether you read it left-to-right or right-to-left."
+          },
+          {
+            question: "What is an 'anagram' of the word LISTEN?",
+            options: ["SILENT", "TALKED", "LOUDER", "SPEECH"],
+            correctIndex: 0,
+            explanation: "Rearranging the exact letters of L-I-S-T-E-N gives you S-I-L-E-N-T."
+          },
+          {
+            question: "Which word means 'happening once every two years'?",
+            options: ["Biannual", "Biennial", "Perennial", "Centennial"],
+            correctIndex: 1,
+            explanation: "'Biennial' means every two years, whereas 'biannual' means twice in a single year."
+          },
+          {
+            question: "In grammar, a word that imitates a natural sound (like 'buzz' or 'sizzle') is called:",
+            options: ["Alliteration", "Hyperbole", "Onomatopoeia", "Oxymoron"],
+            correctIndex: 2,
+            explanation: "Onomatopoeia comes from Greek words meaning 'name-making' by mimicking a sound."
+          },
+          {
+            question: "Which pair of words are homophones (sound identical but have different spellings)?",
+            options: ["Lead / Led", "Bright / Light", "Run / Jog", "Cold / Chilly"],
+            correctIndex: 0,
+            explanation: "The past tense 'led' and the metal 'lead' are pronounced the same way."
+          }
+        ]
+      },
+      world: {
+        title: "World Trivia",
+        questions: [
+          {
+            question: "Which ocean is the largest and deepest on Earth?",
+            options: ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"],
+            correctIndex: 3,
+            explanation: "The Pacific Ocean covers more than 30% of the Earth's entire surface."
+          },
+          {
+            question: "How many continents are there on Earth?",
+            options: ["5", "6", "7", "8"],
+            correctIndex: 2,
+            explanation: "The 7 continents are Africa, Antarctica, Asia, Europe, North America, Oceania/Australia, and South America."
+          },
+          {
+            question: "What does 'HTML' stand for in web development?",
+            options: [
+              "HyperText Markup Language",
+              "HighTech Modern Links",
+              "Home Tool Markup List",
+              "Hyperlink Text Module Language"
+            ],
+            correctIndex: 0,
+            explanation: "HTML is the standard markup language used to structure content on the web."
+          },
+          {
+            question: "Which city in Japan is famous for its historic temples and served as the imperial capital for over 1,000 years?",
+            options: ["Osaka", "Sapporo", "Kyoto", "Nagoya"],
+            correctIndex: 2,
+            explanation: "Kyoto was Japan's imperial capital from 794 until 1868."
+          },
+          {
+            question: "Which river flows through Egypt and into the Mediterranean Sea?",
+            options: ["Amazon River", "Nile River", "Danube River", "Mekong River"],
+            correctIndex: 1,
+            explanation: "The Nile flows northward through northeastern Africa and empties into the Mediterranean."
+          }
+        ]
+      }
+    };
+
+    // 2. Browser Storage Helpers (wrapped in try/catch for safety)
+    const STORAGE_SCORES_KEY = 'quickspark_high_scores_v3';
+    const STORAGE_CUSTOM_KEY = 'quickspark_custom_questions_v3';
+
+    let highScores = {
+      science: 0,
+      wordplay: 0,
+      world: 0
+    };
+
+    function loadSavedData() {
+      try {
+        const rawScores = localStorage.getItem(STORAGE_SCORES_KEY);
+        if (rawScores) {
+          const parsedScores = JSON.parse(rawScores);
+          if (parsedScores && typeof parsedScores === 'object') {
+            highScores = { ...highScores, ...parsedScores };
+          }
+        }
+        const rawCustom = localStorage.getItem(STORAGE_CUSTOM_KEY);
+        if (rawCustom) {
+          const parsedCustom = JSON.parse(rawCustom);
+          if (Array.isArray(parsedCustom)) {
+            parsedCustom.forEach((item) => {
+              if (
+                item &&
+                questionBank[item.category] &&
+                typeof item.question === 'string' &&
+                Array.isArray(item.options) &&
+                item.options.length === 4
+              ) {
+                questionBank[item.category].questions.push({
+                  question: item.question,
+                  options: item.options,
+                  correctIndex: Number(item.correctIndex) || 0,
+                  explanation: item.explanation || 'Custom question added by you!'
+                });
+              }
+            });
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors in restricted browsing modes
+      }
+    }
+
+    function saveHighScores() {
+      try {
+        localStorage.setItem(STORAGE_SCORES_KEY, JSON.stringify(highScores));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function saveCustomQuestionToStorage(newEntry) {
+      try {
+        const rawCustom = localStorage.getItem(STORAGE_CUSTOM_KEY);
+        const list = rawCustom ? JSON.parse(rawCustom) : [];
+        if (Array.isArray(list)) {
+          list.push(newEntry);
+          localStorage.setItem(STORAGE_CUSTOM_KEY, JSON.stringify(list));
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    loadSavedData();
+
+    // 3. Game State: Progress, score, streaks, lifelines, shuffle & review history
+    const QUESTION_TIME_LIMIT = 15;
+    const STARTING_LIFELINES = 2;
+    let currentCategoryKey = 'science';
+    let shuffleEnabled = false;
+    let questions = [...questionBank[currentCategoryKey].questions];
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let correctCount = 0;
+    let streak = 0;
+    let bestStreak = 0;
+    let lifelinesLeft = STARTING_LIFELINES;
+    let lifelineUsedThisQuestion = false;
+    let eliminatedOptionIndices = [];
+    let questionAnswered = false;
+    let roundHistory = [];
+    let reviewFilter = 'all';
+    let timeLeft = QUESTION_TIME_LIMIT;
+    let timerInterval = null;
+    let isMuted = false;
+    let audioCtx = null;
+
+    // Helper: Fisher-Yates shuffle returns a new randomized copy of an array
+    function buildActiveDeck(categoryKey) {
+      const baseList = [...questionBank[categoryKey].questions];
+      if (!shuffleEnabled) return baseList;
+
+      for (let i = baseList.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = baseList[i];
+        baseList[i] = baseList[j];
+        baseList[j] = temp;
+      }
+      return baseList;
+    }
+
+    // 4. Simple Web Audio Sound Effects
+    function playTone(type) {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.09); // E5
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'wrong') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.setValueAtTime(180, now + 0.1);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'lifeline') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now); // D5
+          osc.frequency.setValueAtTime(880, now + 0.08); // A5
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === 'tick') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(780, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } else if (type === 'finish') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.1);
+          osc.frequency.setValueAtTime(659.25, now + 0.2);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+      } catch (e) {
+        // Ignore audio errors if blocked by browser
+      }
+    }
+
+    // 5. Grab references to HTML elements
+    const scoreDisplay = document.getElementById('score-display');
+    const streakDisplay = document.getElementById('streak-display');
+    const activeCategoryLabel = document.getElementById('active-category-label');
+    const highScoreDisplay = document.getElementById('high-score-display');
+    const shuffleBtn = document.getElementById('shuffle-btn');
+    const categoryTabs = document.querySelectorAll('.category-tab');
+    const toggleBuilderBtn = document.getElementById('toggle-builder-btn');
+    const closeBuilderBtn = document.getElementById('close-builder-btn');
+    const builderPanel = document.getElementById('builder-panel');
+    const customQuestionForm = document.getElementById('custom-question-form');
+    const customCategorySelect = document.getElementById('custom-category-select');
+    const customCorrectSelect = document.getElementById('custom-correct-select');
+    const customQuestionInput = document.getElementById('custom-question-input');
+    const customOpt0 = document.getElementById('custom-opt-0');
+    const customOpt1 = document.getElementById('custom-opt-1');
+    const customOpt2 = document.getElementById('custom-opt-2');
+    const customOpt3 = document.getElementById('custom-opt-3');
+    const customExplanationInput = document.getElementById('custom-explanation-input');
+    const builderStatus = document.getElementById('builder-status');
+    const questionCounter = document.getElementById('question-counter');
+    const progressPercent = document.getElementById('progress-percent');
+    const progressBar = document.getElementById('progress-bar');
+    const lifelineBtn = document.getElementById('lifeline-btn');
+    const lifelineLabel = document.getElementById('lifeline-label');
+    const timerBadge = document.getElementById('timer-badge');
+    const timerSeconds = document.getElementById('timer-seconds');
+    const timerBar = document.getElementById('timer-bar');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const feedbackArea = document.getElementById('feedback-area');
+    const feedbackTitle = document.getElementById('feedback-title');
+    const feedbackDetail = document.getElementById('feedback-detail');
+    const nextBtn = document.getElementById('next-btn');
+    const quizView = document.getElementById('quiz-view');
+    const resultsView = document.getElementById('results-view');
+    const newBestBadge = document.getElementById('new-best-badge');
+    const finalSummary = document.getElementById('final-summary');
+    const finalScore = document.getElementById('final-score');
+    const finalAccuracy = document.getElementById('final-accuracy');
+    const finalStreak = document.getElementById('final-streak');
+    const filterAllBtn = document.getElementById('filter-all-btn');
+    const filterMissedBtn = document.getElementById('filter-missed-btn');
+    const reviewList = document.getElementById('review-list');
+    const restartBtn = document.getElementById('restart-btn');
+    const muteBtn = document.getElementById('mute-btn');
+
+    function updateHighScoreBadge() {
+      const best = highScores[currentCategoryKey] || 0;
+      highScoreDisplay.textContent = `🏆 Best: ${best} pts`;
+    }
+
+    function updateLifelineUI() {
+      lifelineLabel.textContent = `50/50 (${lifelinesLeft})`;
+      lifelineBtn.disabled = lifelinesLeft <= 0 || lifelineUsedThisQuestion || questionAnswered;
+    }
+
+    function updateShuffleUI() {
+      shuffleBtn.setAttribute('aria-pressed', String(shuffleEnabled));
+      if (shuffleEnabled) {
+        shuffleBtn.textContent = '🔀 Shuffle: On';
+        shuffleBtn.className =
+          'text-xs font-semibold text-emerald-200 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-2.5 py-1 rounded-lg transition';
+      } else {
+        shuffleBtn.textContent = '🔀 Shuffle: Off';
+        shuffleBtn.className =
+          'text-xs font-semibold text-slate-300 hover:text-white bg-slate-700/80 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded-lg transition';
+      }
+    }
+
+    // 6. Timer Helpers
+    function stopTimer() {
+      if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      timerBadge.classList.remove('timer-urgent');
+    }
+
+    function updateTimerUI() {
+      timerSeconds.textContent = `${timeLeft}s`;
+      const pct = Math.max(0, (timeLeft / QUESTION_TIME_LIMIT) * 100);
+      timerBar.style.width = `${pct}%`;
+
+      if (timeLeft <= 5) {
+        timerBar.className = 'h-full bg-rose-500 transition-all duration-300';
+        timerBadge.className =
+          'timer-urgent flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 font-semibold';
+      } else if (timeLeft <= 9) {
+        timerBar.className = 'h-full bg-amber-400 transition-all duration-300';
+        timerBadge.className =
+          'flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 font-semibold';
+      } else {
+        timerBar.className = 'h-full bg-emerald-400 transition-all duration-300';
+        timerBadge.className =
+          'flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-700 border border-slate-600 text-slate-200 font-semibold';
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = QUESTION_TIME_LIMIT;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerUI();
+
+        if (timeLeft > 0 && timeLeft <= 4) {
+          playTone('tick');
+        }
+
+        if (timeLeft <= 0) {
+          stopTimer();
+          handleAnswer(-1); // -1 means time ran out!
+        }
+      }, 1000);
+    }
+
+    // 7. Render the current question on screen
+    function renderQuestion() {
+      const current = questions[currentQuestionIndex];
+      const total = questions.length;
+      const pct = Math.round(((currentQuestionIndex + 1) / total) * 100);
+
+      questionAnswered = false;
+      lifelineUsedThisQuestion = false;
+      eliminatedOptionIndices = [];
+      updateLifelineUI();
+      updateHighScoreBadge();
+
+      // Update progress header
+      questionCounter.textContent = `Question ${currentQuestionIndex + 1} of ${total}`;
+      progressPercent.textContent = `${pct}%`;
+      progressBar.style.width = `${pct}%`;
+
+      // Update question text and hide previous feedback
+      questionText.textContent = current.question;
+      feedbackArea.className = 'hidden rounded-xl p-4 border mb-4';
+      optionsContainer.innerHTML = '';
+
+      // Create a button for each answer choice
+      current.options.forEach((optionText, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('data-option-index', String(index));
+        button.className =
+          'option-btn w-full text-left p-3.5 rounded-xl border border-slate-600 bg-slate-700/60 hover:bg-slate-700 text-slate-100 font-medium text-sm flex items-center justify-between';
+        
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = optionText;
+
+        const badgeSpan = document.createElement('span');
+        badgeSpan.className = 'text-xs text-slate-400 font-semibold px-2 py-0.5 rounded bg-slate-800';
+        badgeSpan.textContent = String.fromCharCode(65 + index); // A, B, C, D
+
+        button.appendChild(labelSpan);
+        button.appendChild(badgeSpan);
+
+        button.addEventListener('click', () => handleAnswer(index));
+        optionsContainer.appendChild(button);
+      });
+
+      // Start the 15-second countdown for this question
+      startTimer();
+    }
+
+    // 8. 50/50 Lifeline Handler (Eliminates 2 wrong answers)
+    function useLifeline() {
+      if (lifelinesLeft <= 0 || lifelineUsedThisQuestion || questionAnswered) return;
+
+      const current = questions[currentQuestionIndex];
+      const buttons = Array.from(optionsContainer.querySelectorAll('button'));
+
+      // Collect indices of wrong options
+      const wrongIndices = [0, 1, 2, 3].filter((idx) => idx !== current.correctIndex);
+
+      // Shuffle wrongIndices and pick 2 to eliminate
+      for (let i = wrongIndices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const temp = wrongIndices[i];
+        wrongIndices[i] = wrongIndices[j];
+        wrongIndices[j] = temp;
+      }
+      eliminatedOptionIndices = wrongIndices.slice(0, 2);
+
+      eliminatedOptionIndices.forEach((idx) => {
+        const btn = buttons[idx];
+        if (btn) {
+          btn.disabled = true;
+          btn.className =
+            'option-btn w-full text-left p-3.5 rounded-xl border border-slate-700/80 bg-slate-800/40 text-slate-500 line-through font-medium text-sm flex items-center justify-between opacity-45 cursor-not-allowed';
+        }
+      });
+
+      lifelinesLeft--;
+      lifelineUsedThisQuestion = true;
+      updateLifelineUI();
+      playTone('lifeline');
+    }
+
+    lifelineBtn.addEventListener('click', useLifeline);
+
+    // 9. Check the user's selected answer (or handle timeout when selectedIndex === -1)
+    function handleAnswer(selectedIndex) {
+      if (questionAnswered) return;
+      if (eliminatedOptionIndices.includes(selectedIndex)) return;
+
+      questionAnswered = true;
+      stopTimer();
+      updateLifelineUI();
+
+      const current = questions[currentQuestionIndex];
+      const buttons = optionsContainer.querySelectorAll('button');
+      const isCorrect = selectedIndex === current.correctIndex;
+      const isTimeout = selectedIndex === -1;
+
+      // Record this question in roundHistory for Step 4's Answer Review
+      roundHistory.push({
+        question: current.question,
+        userAnswer: isTimeout ? 'Timed out (no answer)' : current.options[selectedIndex],
+        correctAnswer: current.options[current.correctIndex],
+        isCorrect: isCorrect,
+        isTimeout: isTimeout,
+        explanation: current.explanation
+      });
+
+      // Lock all buttons so the player can only answer once per question
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === current.correctIndex) {
+          btn.className =
+            'option-btn w-full text-left p-3.5 rounded-xl border border-emerald-500 bg-emerald-500/20 text-emerald-200 font-semibold text-sm flex items-center justify-between';
+        } else if (idx === selectedIndex && !isCorrect) {
+          btn.className =
+            'option-btn w-full text-left p-3.5 rounded-xl border border-rose-500 bg-rose-500/20 text-rose-200 font-semibold text-sm flex items-center justify-between';
+        } else {
+          btn.className =
+            'option-btn w-full text-left p-3.5 rounded-xl border border-slate-700 bg-slate-800/50 text-slate-500 font-medium text-sm flex items-center justify-between opacity-60';
+        }
+      });
+
+      // Update score, streak multiplier, and show explanation box
+      if (isCorrect) {
+        correctCount++;
+        streak++;
+        if (streak > bestStreak) {
+          bestStreak = streak;
+        }
+        const streakBonus = (streak - 1) * 5;
+        const pointsEarned = 10 + streakBonus;
+        score += pointsEarned;
+
+        scoreDisplay.textContent = String(score);
+        streakDisplay.textContent = `🔥 ${streak}`;
+        playTone('correct');
+
+        feedbackArea.className = 'block rounded-xl p-4 border border-emerald-500/40 bg-emerald-500/10 mb-4';
+        feedbackTitle.className = 'font-semibold text-sm text-emerald-300 mb-1';
+        feedbackTitle.textContent =
+          streakBonus > 0
+            ? `✓ Correct! +10 pts (+${streakBonus} 🔥 streak bonus!)`
+            : '✓ Correct! (+10 points)';
+      } else {
+        streak = 0;
+        streakDisplay.textContent = '🔥 0';
+        playTone('wrong');
+
+        feedbackArea.className = 'block rounded-xl p-4 border border-rose-500/40 bg-rose-500/10 mb-4';
+        feedbackTitle.className = 'font-semibold text-sm text-rose-300 mb-1';
+        feedbackTitle.textContent = isTimeout
+          ? `⏰ Time's up! The right answer was ${current.options[current.correctIndex]}.`
+          : `✗ Not quite! The right answer was ${current.options[current.correctIndex]}.`;
+      }
+
+      feedbackDetail.textContent = current.explanation;
+      nextBtn.textContent =
+        currentQuestionIndex < questions.length - 1 ? 'Next Question (Enter) →' : 'See Final Results (Enter) →';
+    }
+
+    // 10. Move to the next question or show the end screen
+    function goToNextStep() {
+      currentQuestionIndex++;
+      if (currentQuestionIndex < questions.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    nextBtn.addEventListener('click', goToNextStep);
+
+    // 11. NEW IN STEP 4: Render the End-of-Round Answer Review list
+    function renderReviewList() {
+      reviewList.innerHTML = '';
+
+      const items =
+        reviewFilter === 'missed'
+          ? roundHistory.filter((entry) => !entry.isCorrect)
+          : roundHistory;
+
+      if (items.length === 0) {
+        const emptyBox = document.createElement('div');
+        emptyBox.className =
+          'rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center text-xs text-emerald-200 font-medium';
+        emptyBox.textContent = '🎯 Perfect round! No missed questions to review.';
+        reviewList.appendChild(emptyBox);
+        return;
+      }
+
+      items.forEach((entry) => {
+        const card = document.createElement('div');
+        card.className = entry.isCorrect
+          ? 'rounded-xl border border-emerald-500/30 bg-slate-900/70 p-3.5 text-left'
+          : 'rounded-xl border border-rose-500/30 bg-slate-900/70 p-3.5 text-left';
+
+        const headerRow = document.createElement('div');
+        headerRow.className = 'flex items-start justify-between gap-2 mb-1.5';
+
+        const qTitle = document.createElement('p');
+        qTitle.className = 'text-xs font-semibold text-white leading-snug';
+        qTitle.textContent = entry.question;
+
+        const statusBadge = document.createElement('span');
+        statusBadge.className = entry.isCorrect
+          ? 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300'
+          : 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300';
+        statusBadge.textContent = entry.isCorrect ? '✓ Correct' : entry.isTimeout ? '⏰ Timed Out' : '✗ Missed';
+
+        headerRow.appendChild(qTitle);
+        headerRow.appendChild(statusBadge);
+        card.appendChild(headerRow);
+
+        const ansLine = document.createElement('p');
+        ansLine.className = 'text-[11px] text-slate-300 mb-1';
+        ansLine.textContent = entry.isCorrect
+          ? `Your answer: ${entry.userAnswer}`
+          : `Your answer: ${entry.userAnswer}  •  Correct: ${entry.correctAnswer}`;
+        card.appendChild(ansLine);
+
+        const expLine = document.createElement('p');
+        expLine.className = 'text-[11px] text-slate-400 leading-relaxed';
+        expLine.textContent = entry.explanation;
+        card.appendChild(expLine);
+
+        reviewList.appendChild(card);
+      });
+    }
+
+    function setReviewFilter(mode) {
+      reviewFilter = mode;
+      if (mode === 'all') {
+        filterAllBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white transition';
+        filterMissedBtn.className =
+          'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
+      } else {
+        filterAllBtn.className =
+          'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
+        filterMissedBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-600 text-white transition';
+      }
+      renderReviewList();
+    }
+
+    filterAllBtn.addEventListener('click', () => setReviewFilter('all'));
+    filterMissedBtn.addEventListener('click', () => setReviewFilter('missed'));
+
+    // 12. Show the final score summary & update saved High Score
+    function showResults() {
+      stopTimer();
+      playTone('finish');
+      quizView.classList.add('hidden');
+      resultsView.classList.remove('hidden');
+
+      const previousBest = highScores[currentCategoryKey] || 0;
+      if (score > previousBest && score > 0) {
+        highScores[currentCategoryKey] = score;
+        saveHighScores();
+        updateHighScoreBadge();
+        newBestBadge.classList.remove('hidden');
+      } else {
+        newBestBadge.classList.add('hidden');
+      }
+
+      const accuracy = Math.round((correctCount / questions.length) * 100);
+      finalScore.textContent = `${score} pts`;
+      finalAccuracy.textContent = `${accuracy}%`;
+      finalStreak.textContent = `🔥 ${bestStreak}`;
+      finalSummary.textContent =
+        accuracy >= 80
+          ? `Awesome job in ${questionBank[currentCategoryKey].title}! You nailed almost every question.`
+          : accuracy >= 50
+          ? `Nice effort in ${questionBank[currentCategoryKey].title}! Try another category or beat your streak.`
+          : `Great warmup in ${questionBank[currentCategoryKey].title}! Review your answers below and try again.`;
+
+      setReviewFilter('all');
+    }
+
+    // 13. Reset and start a fresh round in the selected category
+    function resetRound() {
+      stopTimer();
+      questions = buildActiveDeck(currentCategoryKey);
+      currentQuestionIndex = 0;
+      score = 0;
+      correctCount = 0;
+      streak = 0;
+      bestStreak = 0;
+      lifelinesLeft = STARTING_LIFELINES;
+      lifelineUsedThisQuestion = false;
+      eliminatedOptionIndices = [];
+      questionAnswered = false;
+      roundHistory = [];
+      scoreDisplay.textContent = '0';
+      streakDisplay.textContent = '🔥 0';
+      newBestBadge.classList.add('hidden');
+      resultsView.classList.add('hidden');
+      quizView.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    restartBtn.addEventListener('click', resetRound);
+
+    // 14. NEW IN STEP 4: Shuffle Deck Toggle Listener
+    shuffleBtn.addEventListener('click', () => {
+      shuffleEnabled = !shuffleEnabled;
+      updateShuffleUI();
+      resetRound();
+    });
+
+    // 15. Category Tab Switching
+    function switchCategory(chosenCategory) {
+      if (!chosenCategory || !questionBank[chosenCategory]) return;
+      currentCategoryKey = chosenCategory;
+      activeCategoryLabel.textContent = questionBank[currentCategoryKey].title;
+
+      categoryTabs.forEach((btn) => {
+        if (btn.getAttribute('data-category') === currentCategoryKey) {
+          btn.className =
+            'category-tab py-2 px-3 rounded-xl text-xs font-semibold border transition bg-indigo-600 border-indigo-400 text-white';
+        } else {
+          btn.className =
+            'category-tab py-2 px-3 rounded-xl text-xs font-semibold border transition bg-slate-700/70 border-slate-600 text-slate-300 hover:bg-slate-700';
+        }
+      });
+
+      resetRound();
+    }
+
+    categoryTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const chosenCategory = tab.getAttribute('data-category');
+        switchCategory(chosenCategory);
+      });
+    });
+
+    // 16. Custom Question Builder Logic
+    toggleBuilderBtn.addEventListener('click', () => {
+      const isHidden = builderPanel.classList.contains('hidden');
+      if (isHidden) {
+        builderPanel.classList.remove('hidden');
+        customCategorySelect.value = currentCategoryKey;
+        builderStatus.classList.add('hidden');
+      } else {
+        builderPanel.classList.add('hidden');
+      }
+    });
+
+    closeBuilderBtn.addEventListener('click', () => {
+      builderPanel.classList.add('hidden');
+    });
+
+    customQuestionForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const targetCat = customCategorySelect.value;
+      const promptText = customQuestionInput.value.trim();
+      const options = [
+        customOpt0.value.trim(),
+        customOpt1.value.trim(),
+        customOpt2.value.trim(),
+        customOpt3.value.trim()
+      ];
+      const correctIdx = Number(customCorrectSelect.value) || 0;
+      const explanationText =
+        customExplanationInput.value.trim() || 'Custom trivia question created by you!';
+
+      if (!promptText || options.some((opt) => !opt)) {
+        builderStatus.className =
+          'block text-xs font-medium rounded-lg px-3 py-2 bg-rose-500/20 border border-rose-500/40 text-rose-200';
+        builderStatus.textContent = 'Please fill in the question prompt and all four answer options (A–D).';
+        return;
+      }
+
+      const newQuestion = {
+        question: promptText,
+        options: options,
+        correctIndex: correctIdx,
+        explanation: explanationText
+      };
+
+      questionBank[targetCat].questions.push(newQuestion);
+      saveCustomQuestionToStorage({
+        category: targetCat,
+        ...newQuestion
+      });
+
+      // Clear inputs and show confirmation
+      customQuestionInput.value = '';
+      customOpt0.value = '';
+      customOpt1.value = '';
+      customOpt2.value = '';
+      customOpt3.value = '';
+      customExplanationInput.value = '';
+
+      builderStatus.className =
+        'block text-xs font-medium rounded-lg px-3 py-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-200';
+      builderStatus.textContent = `✓ Added to ${questionBank[targetCat].title}! Jumping to your updated deck...`;
+
+      // Switch to that category and jump straight to the newly added question so the user can try it right away!
+      currentCategoryKey = targetCat;
+      questions = [...questionBank[currentCategoryKey].questions];
+      activeCategoryLabel.textContent = questionBank[currentCategoryKey].title;
+      categoryTabs.forEach((btn) => {
+        if (btn.getAttribute('data-category') === currentCategoryKey) {
+          btn.className =
+            'category-tab py-2 px-3 rounded-xl text-xs font-semibold border transition bg-indigo-600 border-indigo-400 text-white';
+        } else {
+          btn.className =
+            'category-tab py-2 px-3 rounded-xl text-xs font-semibold border transition bg-slate-700/70 border-slate-600 text-slate-300 hover:bg-slate-700';
+        }
+      });
+
+      setTimeout(() => {
+        builderPanel.classList.add('hidden');
+        resultsView.classList.add('hidden');
+        quizView.classList.remove('hidden');
+        currentQuestionIndex = questions.length - 1;
+        renderQuestion();
+      }, 650);
+    });
+
+    // 17. NEW IN STEP 4: Keyboard Shortcuts Listener
+    document.addEventListener('keydown', (event) => {
+      // Ignore shortcuts while typing in the Custom Question Builder form
+      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+
+      // Results screen: Enter restarts the game
+      if (!resultsView.classList.contains('hidden')) {
+        if (key === 'enter') {
+          event.preventDefault();
+          resetRound();
+        }
+        return;
+      }
+
+      // Quiz screen: Enter moves to the next question once answered
+      if (key === 'enter' && questionAnswered) {
+        event.preventDefault();
+        goToNextStep();
+        return;
+      }
+
+      // H triggers the 50/50 lifeline
+      if (key === 'h' && !questionAnswered) {
+        event.preventDefault();
+        useLifeline();
+        return;
+      }
+
+      // A-D or 1-4 selects an answer choice
+      const keyMap = {
+        a: 0,
+        '1': 0,
+        b: 1,
+        '2': 1,
+        c: 2,
+        '3': 2,
+        d: 3,
+        '4': 3
+      };
+
+      if (!questionAnswered && Object.prototype.hasOwnProperty.call(keyMap, key)) {
+        event.preventDefault();
+        handleAnswer(keyMap[key]);
+      }
+    });
+
+    // 18. Toggle sound effects on or off
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? '🔇 Muted' : '🔊 Sound On';
+    });
+
+    // Start the game as soon as the page loads
+    window.onload = () => {
+      updateShuffleUI();
+      renderQuestion();
+    };
+  </script>
+</body>
+</html>
